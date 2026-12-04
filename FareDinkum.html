@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="FareDinkum finds cheap flights from your Australian airport, tells you whether to buy now or wait, and alerts you when prices drop."
+    />
+    <meta name="theme-color" content="#0640a8" />
+    <title>FareDinkum — Cheap Flights</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%2223%22%20fill%3D%22%23ffc531%22/%3E%3Cpath%20d%3D%22M10%2031c6-1%2013-6%2018-13%202-3%205-5%209-5-2%203-3%206-6%2010-5%207-12%2010-21%208z%22%20fill%3D%22%230640a8%22/%3E%3Cpath%20d%3D%22M28%2018l9-5-3%208z%22%20fill%3D%22%23c8410b%22/%3E%3C/svg%3E"
+      type="image/svg+xml"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* VOICE: a sunny, plain-speaking travel mate — one question, one answer.
+   IDEA: the boarding pass — every deal is a ticket stub; tap it to open the full ticket.
+   PICTURE: the live best-fare boarding pass, then the deal stubs themselves.
+   COLOUR and TYPE: ultramarine sky, red-earth support, sun-yellow on the price stub; Archivo throughout.
+   LAYOUT: slim bar, one headline with two filter rows, ticket grid, a single detail sheet. */
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #0b1120);
+        --card: light-dark(#f3f6fc, #141c30);
+        --ink: light-dark(#0e1830, #eef2fb);
+        --mut: light-dark(#55617a, #9aa6bf);
+        --line: light-dark(#dde3ee, #26304a);
+        --sky: light-dark(#0a55d6, #5c9cff);
+        --skyd: #0640a8;
+        --earth: light-dark(#c8410b, #ff7a45);
+        --sun: #ffc531;
+        --ok: light-dark(#0f7a4a, #4cd391);
+        --warn: light-dark(#b45309, #fbbf24);
+        --f: Archivo, system-ui, sans-serif;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.5 var(--f);
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        font-weight: 800;
+        line-height: 1.08;
+        text-wrap: balance;
+        margin: 0;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 max(4vw, 16px);
+      }
+      button,
+      select {
+        font: inherit;
+        font-size: 16px;
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid var(--sun);
+        outline-offset: 2px;
+      }
+      .btn {
+        min-height: 46px;
+        padding: 0 18px;
+        border-radius: 12px;
+        border: 1.5px solid var(--line);
+        background: var(--bg);
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-decoration: none;
+        color: var(--ink);
+      }
+      .btn.pri {
+        background: var(--sky);
+        border-color: var(--sky);
+        color: #fff;
+      }
+      .mut {
+        color: var(--mut);
+      }
+      .nw {
+        white-space: nowrap;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      .top {
+        background: var(--skyd);
+        color: #fff;
+        background-image: radial-gradient(
+          900px 380px at 90% -20%,
+          #2f7bff 0,
+          transparent 60%
+        );
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding-block: 14px;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 24px;
+      }
+      .logo svg {
+        width: 36px;
+        height: 36px;
+      }
+      .bar .btn {
+        background: transparent;
+        color: #fff;
+        border-color: #ffffff55;
+        min-height: 42px;
+      }
+      .bar .btn b {
+        background: var(--sun);
+        color: #0e1830;
+        border-radius: 99px;
+        padding: 0 8px;
+        font-size: 13px;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: clamp(20px, 4vw, 48px);
+        align-items: center;
+        padding-block: clamp(14px, 3vw, 36px) clamp(26px, 4vw, 48px);
+      }
+      .hero h1 {
+        font-size: clamp(30px, 4.4vw, 50px);
+      }
+      .from {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 16px;
+        background: #fff;
+        color: #0e1830;
+        border-radius: 12px;
+        padding: 0 4px 0 14px;
+        font-weight: 600;
+      }
+      .from select {
+        border: 0;
+        background: transparent;
+        font-weight: 800;
+        min-height: 46px;
+        padding-right: 6px;
+        color: #0e1830;
+      }
+      .pass {
+        background: #fff;
+        color: #0e1830;
+        border-radius: 18px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 128px;
+        box-shadow: 0 18px 40px #00103a55;
+        overflow: hidden;
+        cursor: pointer;
+        text-align: left;
+        border: 0;
+        padding: 0;
+        width: 100%;
+      }
+      .pass .m {
+        padding: 20px 22px;
+      }
+      .pass .s {
+        background: var(--sun);
+        border-left: 2px dashed #0e183055;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        padding: 12px 8px;
+      }
+      .k {
+        font-size: 13px;
+        font-weight: 600;
+        color: #55617a;
+      }
+      .rt {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        font-size: clamp(32px, 5vw, 46px);
+        line-height: 1;
+        margin: 8px 0 4px;
+      }
+      .rt svg {
+        width: 40px;
+        flex: none;
+      }
+      .pass .p {
+        font-weight: 800;
+        font-size: clamp(24px, 3vw, 30px);
+      }
+      .pass .go {
+        font-size: 13px;
+        font-weight: 700;
+        margin-top: 10px;
+      }
+      @media (max-width: 780px) {
+        .hero {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 420px) {
+        .pass {
+          grid-template-columns: minmax(0, 1fr) 100px;
+        }
+        .pass .m {
+          padding: 16px;
+        }
+      }
+    </style>
+    <header class="top">
+      <div class="wrap">
+        <div class="bar">
+          <div class="logo">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="23" fill="#ffc531" />
+              <path
+                d="M10 31c6-1 13-6 18-13 2-3 5-5 9-5-2 3-3 6-6 10-5 7-12 10-21 8z"
+                fill="#0640a8"
+              />
+              <path d="M28 18l9-5-3 8z" fill="#c8410b" /></svg
+            >FareDinkum
+          </div>
+          <button class="btn" id="openAlerts" type="button">
+            My alerts <b id="alertCount">0</b>
+          </button>
+        </div>
+        <div class="hero">
+          <div>
+            <h1>Cheap flights from your airport, and whether to buy now</h1>
+            <label class="from"
+              >Flying from
+              <select id="home" aria-label="Home airport"></select
+            ></label>
+          </div>
+          <button class="pass" id="best" type="button"></button>
+        </div>
+      </div>
+    </header>
+
+    <style>
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 22px;
+        padding-block: 22px 6px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        min-height: 42px;
+        padding: 0 16px;
+        border-radius: 99px;
+        border: 1.5px solid var(--line);
+        background: var(--bg);
+        font-weight: 600;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .chip[aria-pressed="true"] {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--bg);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        gap: 14px;
+        padding-block: 16px 40px;
+      }
+      .deal {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 96px;
+        text-align: left;
+        padding: 0;
+        cursor: pointer;
+        overflow: hidden;
+        transition:
+          transform 0.15s,
+          box-shadow 0.15s;
+      }
+      .deal:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px #0e183018;
+      }
+      .deal .m {
+        padding: 16px;
+      }
+      .deal .s {
+        border-left: 2px dashed var(--line);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 2px;
+        padding: 10px 6px;
+      }
+      .deal .city {
+        font-weight: 800;
+        font-size: 22px;
+        line-height: 1.1;
+      }
+      .deal .d {
+        font-size: 14px;
+        color: var(--mut);
+        margin-top: 4px;
+      }
+      .deal .p {
+        font-weight: 800;
+        font-size: 22px;
+      }
+      .deal .was {
+        font-size: 13px;
+        color: var(--mut);
+        text-decoration: line-through;
+      }
+      .tag {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 2px 10px;
+        border-radius: 99px;
+        font-size: 13px;
+        font-weight: 600;
+        background: color-mix(in srgb, var(--sky) 12%, transparent);
+        color: var(--sky);
+      }
+      .tag.hot {
+        background: color-mix(in srgb, var(--earth) 14%, transparent);
+        color: var(--earth);
+      }
+      .save {
+        color: var(--ok);
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .empty {
+        grid-column: 1/-1;
+        padding: 30px;
+        text-align: center;
+        background: var(--card);
+        border-radius: 16px;
+        color: var(--mut);
+      }
+      .foot {
+        border-top: 1px solid var(--line);
+        padding-block: 22px 34px;
+        font-size: 13px;
+        color: var(--mut);
+      }
+    </style>
+    <main class="wrap">
+      <div class="filters">
+        <div class="chips" id="fBudget" role="group" aria-label="Budget"></div>
+        <div class="chips" id="fRegion" role="group" aria-label="Region"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </main>
+    <footer class="wrap foot">
+      Prices shown are sample fares for this demo. Tap any deal, then "Check
+      live price", to see today's real fares. Return economy, per person, AUD,
+      all-in.
+    </footer>
+
+    <style>
+      .sheet {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: none;
+        background: #0b112088;
+        align-items: end;
+        justify-content: center;
+      }
+      .sheet.on {
+        display: flex;
+      }
+      .panel {
+        background: var(--bg);
+        width: min(680px, 100%);
+        max-height: 92vh;
+        overflow: auto;
+        border-radius: 22px 22px 0 0;
+        padding: 22px clamp(16px, 4vw, 28px) 28px;
+        box-shadow: 0 -10px 40px #0006;
+      }
+      @media (min-width: 760px) {
+        .sheet {
+          align-items: center;
+        }
+        .panel {
+          border-radius: 22px;
+        }
+      }
+      .ph {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: start;
+      }
+      .ph h2 {
+        font-size: clamp(26px, 4vw, 34px);
+      }
+      .x {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1.5px solid var(--line);
+        background: var(--bg);
+        cursor: pointer;
+        font-size: 22px;
+        flex: none;
+      }
+      .verdict {
+        margin: 16px 0;
+        border-radius: 16px;
+        padding: 16px;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 4px 14px;
+        align-items: center;
+      }
+      .verdict .big {
+        font-weight: 800;
+        font-size: clamp(30px, 5vw, 40px);
+        grid-row: span 2;
+      }
+      .verdict b {
+        font-size: 18px;
+      }
+      .fig {
+        position: relative;
+        height: 150px;
+        margin: 4px 0 6px;
+      }
+      .fig svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .sec {
+        margin-top: 20px;
+      }
+      .sec h3 {
+        font-size: 17px;
+        margin-bottom: 10px;
+      }
+      .dates {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .dt {
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        padding: 8px 4px;
+        text-align: center;
+        font-size: 13px;
+        background: var(--bg);
+      }
+      .dt b {
+        display: block;
+        font-size: 15px;
+      }
+      .dt.on {
+        border-color: var(--ink);
+        background: var(--card);
+      }
+      .dt.cheap b {
+        color: var(--ok);
+      }
+      .tips {
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .tips li {
+        background: var(--card);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 15px;
+      }
+      .tips b {
+        display: block;
+      }
+      .acts {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px;
+        margin-top: 22px;
+      }
+      .small {
+        font-size: 13px;
+      }
+      @media (max-width: 480px) {
+        .dates {
+          grid-template-columns: none;
+          grid-auto-flow: column;
+          grid-auto-columns: 78px;
+          overflow-x: auto;
+          padding-bottom: 4px;
+        }
+        .acts {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .alist {
+        display: grid;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .arow {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        background: var(--card);
+        border-radius: 12px;
+        padding: 10px 14px;
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        transform: translate(-50%, 140px);
+        background: var(--ink);
+        color: var(--bg);
+        padding: 12px 18px;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: transform 0.25s;
+        z-index: 40;
+        max-width: 90vw;
+      }
+      .toast.on {
+        transform: translate(-50%, 0);
+      }
+    </style>
+    <div
+      class="sheet"
+      id="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheetTitle"
+    >
+      <div class="panel" id="panel"></div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      {
+        const $ = (s) => document.querySelector(s);
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[c],
+          );
+        const hash = (t) => {
+          let h = 2166136261;
+          for (const c of String(t)) {
+            h ^= c.charCodeAt(0);
+            h = Math.imul(h, 16777619);
+          }
+          return h >>> 0;
+        };
+        const rng = (seed) => {
+          let a = seed >>> 0;
+          return () => {
+            a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        };
+        const aud = (n) => "A$" + Math.round(n).toLocaleString("en-AU");
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const addD = (d, n) => {
+          const x = new Date(d);
+          x.setDate(x.getDate() + n);
+          return x;
+        };
+        const fmt = (d) =>
+          d.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+        const fmtW = (d) =>
+          d.toLocaleDateString("en-AU", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+          });
+        const ymd = (d) =>
+          String(d.getFullYear()).slice(2) +
+          String(d.getMonth() + 1).padStart(2, "0") +
+          String(d.getDate()).padStart(2, "0");
+        const iso = (d) =>
+          d.getFullYear() +
+          "-" +
+          String(d.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(d.getDate()).padStart(2, "0");
+        const store = {
+          get(k, d) {
+            try {
+              const v = localStorage.getItem("fd_" + k);
+              return v ? JSON.parse(v) : d;
+            } catch (e) {
+              return d;
+            }
+          },
+          set(k, v) {
+            try {
+              localStorage.setItem("fd_" + k, JSON.stringify(v));
+            } catch (e) {}
+          },
+        };
+        let tt;
+        const toast = (m) => {
+          const t = $("#toast");
+          t.textContent = m;
+          t.classList.add("on");
+          clearTimeout(tt);
+          tt = setTimeout(() => t.classList.remove("on"), 2400);
+        };
+
+        /* Data — swap this block for a live fare feed in production */
+        const HOMES = {
+          SYD: ["Sydney", 1, 1, 1],
+          WSI: ["Western Sydney", 1.02, 1, 1.03],
+          MEL: ["Melbourne", 1.03, 1.02, 1.03],
+          BNE: ["Brisbane", 1, 0.97, 1.02],
+          PER: ["Perth", 0.82, 1.35, 1.06],
+          ADL: ["Adelaide", 1.08, 1.12, 1.08],
+          CBR: ["Canberra", 1.12, 1.15, 1.1],
+          OOL: ["Gold Coast", 0.98, 0.98, 1.06],
+          HBA: ["Hobart", 1.18, 1.18, 1.14],
+          DRW: ["Darwin", 0.72, 1.4, 1.1],
+          CNS: ["Cairns", 0.95, 1.1, 1.1],
+        };
+        const DESTS = [
+          ["DPS", "Bali", "asia", 540],
+          ["SIN", "Singapore", "asia", 650],
+          ["KUL", "Kuala Lumpur", "asia", 580],
+          ["HKT", "Phuket", "asia", 660],
+          ["BKK", "Bangkok", "asia", 720],
+          ["SGN", "Ho Chi Minh City", "asia", 640],
+          ["MNL", "Manila", "asia", 620],
+          ["NRT", "Tokyo", "asia", 860],
+          ["ICN", "Seoul", "asia", 880],
+          ["HKG", "Hong Kong", "asia", 780],
+          ["NAN", "Fiji", "pacific", 580],
+          ["AKL", "Auckland", "pacific", 400],
+          ["ZQN", "Queenstown", "pacific", 460],
+          ["HNL", "Honolulu", "pacific", 940],
+          ["LAX", "Los Angeles", "long", 1290],
+          ["LHR", "London", "long", 1690],
+          ["CDG", "Paris", "long", 1650],
+          ["IST", "Istanbul", "long", 1480],
+        ];
+        const NEARBY = {
+          SYD: ["WSI", "Western Sydney (WSI)", 0.94, ["AKL", "SIN", "SGN"]],
+          MEL: ["AVV", "Avalon", 0.93, []],
+          BNE: [
+            "OOL",
+            "Gold Coast",
+            0.9,
+            ["AKL", "SIN", "KUL", "NRT", "ICN", "DPS"],
+          ],
+        };
+        const STOPS = {
+          LHR: [
+            "Istanbul",
+            "Turkish Airlines covers a hotel on eligible long connections",
+          ],
+          CDG: [
+            "Dubai",
+            "Emirates covers a hotel on qualifying 10–24 h connections",
+          ],
+          IST: ["Doha", "Qatar Airways offers cheap stopover hotel packages"],
+          NRT: [
+            "Singapore",
+            "Singapore Airlines offers stopover hotel packages",
+          ],
+          LAX: ["Auckland", "Add a few days in New Zealand on many routings"],
+        };
+        const KIND = {
+          mistake: [
+            "Mistake fare",
+            "hot",
+            "Likely a pricing error. Book quickly and hold off on non-refundable hotels until your ticket is issued.",
+          ],
+          sale: [
+            "Airline sale",
+            "",
+            "A normal sale fare. These usually end within a few days.",
+          ],
+          combo: [
+            "Two-ticket combo",
+            "",
+            "Two separate tickets. Leave at least 4 hours between flights, as a late first flight isn't covered by the second airline.",
+          ],
+        };
+        const DOWF = [0.12, 0.02, -0.08, -0.07, 0.03, 0.14, 0.06];
+        const normal = (h, d) => {
+          const f = HOMES[h];
+          return (
+            d[3] * (d[2] === "asia" ? f[1] : d[2] === "pacific" ? f[2] : f[3])
+          );
+        };
+        function fareOn(h, d, dep, len) {
+          const k = hash(h + d[0] + iso(dep) + len);
+          return (
+            normal(h, d) *
+            (1 +
+              DOWF[dep.getDay()] +
+              DOWF[addD(dep, len).getDay()] * 0.5 +
+              ((k % 1000) / 1000 - 0.5) * 0.1)
+          );
+        }
+        function buildDeals(h) {
+          const r = rng(hash(h + iso(today)));
+          return DESTS.filter((d) => d[0] !== h).map((d) => {
+            const x = r();
+            const kind = x < 0.15 ? "mistake" : x < 0.8 ? "sale" : "combo";
+            const off =
+              kind === "mistake" ? 0.38 + r() * 0.12 : 0.58 + r() * 0.2;
+            const n = normal(h, d);
+            const dep = addD(today, 6 + Math.floor(r() * 50));
+            const len =
+              d[2] === "long"
+                ? 12 + Math.floor(r() * 8)
+                : 5 + Math.floor(r() * 6);
+            return {
+              d,
+              kind,
+              n,
+              price: n * off,
+              save: 1 - off,
+              dep,
+              len,
+              ret: addD(dep, len),
+            };
+          });
+        }
+
+        let home = store.get("home", "SYD");
+        if (!HOMES[home]) home = "SYD";
+        let deals = [],
+          budget = store.get("budget", 0),
+          region = store.get("region", "all"),
+          alerts = store.get("alerts", []);
+        const BUDGETS = [
+          [0, "Any price"],
+          [400, "Under A$400"],
+          [700, "Under A$700"],
+          [1000, "Under A$1,000"],
+        ];
+        const REGIONS = [
+          ["all", "Anywhere"],
+          ["asia", "Asia"],
+          ["pacific", "NZ & Pacific"],
+          ["long", "Europe & USA"],
+        ];
+        const plane = (c) =>
+          `<svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10h30" stroke="${c}" stroke-width="2" stroke-dasharray="3 3"/><path d="M28 4l10 6-10 6z" fill="#c8410b"/></svg>`;
+
+        $("#home").innerHTML = Object.entries(HOMES)
+          .map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`)
+          .join("");
+        function chips(el, list, val) {
+          el.innerHTML = list
+            .map(
+              ([v, l]) =>
+                `<button class="chip" type="button" data-v="${v}" aria-pressed="${String(v) === String(val)}">${l}</button>`,
+            )
+            .join("");
+        }
+
+        function render() {
+          $("#home").value = home;
+          deals = buildDeals(home);
+          chips($("#fBudget"), BUDGETS, budget);
+          chips($("#fRegion"), REGIONS, region);
+          const best = [...deals].sort((a, b) => b.save - a.save)[0];
+          $("#best").dataset.i = deals.indexOf(best);
+          $("#best").innerHTML =
+            `<div class="m"><div class="k">TODAY'S BEST DEAL FROM ${esc(HOMES[home][0].toUpperCase())}</div><div class="rt">${home} ${plane("#55617a")} ${best.d[0]}</div><div class="k" style="font-weight:400">${esc(best.d[1])} · ${fmt(best.dep)} – ${fmt(best.ret)}</div><div class="go" style="color:#0a55d6">See if you should book →</div></div><div class="s"><span class="k" style="color:#0e1830">RETURN</span><span class="p">${aud(best.price)}</span><span class="small" style="text-decoration:line-through">${aud(best.n)}</span><span class="k" style="color:#0e1830">SAVE ${Math.round(best.save * 100)}%</span></div>`;
+          const list = deals
+            .map((x, i) => ({ ...x, i }))
+            .filter(
+              (x) =>
+                (!budget || x.price <= budget) &&
+                (region === "all" || x.d[2] === region),
+            )
+            .sort((a, b) => a.price - b.price);
+          $("#grid").innerHTML = list.length
+            ? list
+                .map(
+                  (x) =>
+                    `<button class="deal" type="button" data-i="${x.i}"><div class="m"><div class="city">${esc(x.d[1])}</div><div class="d">${fmt(x.dep)} – ${fmt(x.ret)} · ${x.len} nights</div><span class="tag ${KIND[x.kind][1]}">${KIND[x.kind][0]}</span></div><div class="s"><span class="p">${aud(x.price)}</span><span class="was">${aud(x.n)}</span><span class="save">−${Math.round(x.save * 100)}%</span></div></button>`,
+                )
+                .join("")
+            : `<div class="empty">Nothing matches yet. Try a higher budget, or set an alert and we'll tell you when something does.</div>`;
+          $("#alertCount").textContent = alerts.length;
+        }
+
+        /* Detail sheet */
+        let lastFocus = null,
+          cur = null;
+        function hist(x) {
+          const r = rng(hash(home + x.d[0] + "h"));
+          const ph = r() * 6;
+          const a = [];
+          for (let i = 0; i < 59; i++) {
+            let v = x.n * (1 + 0.1 * Math.sin(i / 8 + ph) + 0.05 * (r() - 0.5));
+            if (r() < 0.05) v *= 0.85;
+            a.push(v);
+          }
+          a.push(x.price);
+          return a;
+        }
+        function open(i) {
+          cur = deals[i];
+          lastFocus = document.activeElement;
+          const x = cur;
+          const h = hist(x);
+          const sorted = [...h].sort((a, b) => a - b);
+          const good = x.price <= sorted[Math.floor(h.length * 0.25)];
+          const v = good
+            ? [
+                "Buy",
+                "var(--ok)",
+                "This is one of the cheapest prices in the last 60 days.",
+                "Fares this low rarely last. Lock it in.",
+              ]
+            : [
+                "Wait",
+                "var(--warn)",
+                "The price is around normal for this route.",
+                "Set an alert and we'll tell you when it drops.",
+              ];
+          const alts = [];
+          for (let k = -3; k <= 3; k++) {
+            const dd = addD(x.dep, k);
+            if (dd < addD(today, 2)) continue;
+            alts.push({
+              dd,
+              p:
+                k === 0
+                  ? x.price
+                  : fareOn(home, x.d, dd, x.len) *
+                    (x.price / fareOn(home, x.d, x.dep, x.len)),
+            });
+          }
+          const minAlt = Math.min(...alts.map((a) => a.p));
+          const tips = [];
+          const nb = NEARBY[home];
+          if (nb && nb[3].includes(x.d[0]))
+            tips.push([
+              `Fly from ${nb[1]} and save about ${aud(x.price * (1 - nb[2]))}`,
+              `Even after the drive, it's usually cheaper for this route.`,
+            ]);
+          if (STOPS[x.d[0]])
+            tips.push([
+              `Add a free stopover in ${STOPS[x.d[0]][0]}`,
+              STOPS[x.d[0]][1] + ". Two trips for the price of one.",
+            ]);
+          if (minAlt < x.price - 5)
+            tips.push([
+              `Shift your dates and save ${aud(x.price - minAlt)}`,
+              "The cheapest nearby date is shown in green above.",
+            ]);
+          tips.push([KIND[x.kind][0], KIND[x.kind][2]]);
+          const ret = addD(x.dep, x.len);
+          const gUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${home} to ${x.d[0]} on ${iso(x.dep)} through ${iso(ret)}`)}`;
+          const sUrl = `https://www.skyscanner.com.au/transport/flights/${home.toLowerCase()}/${x.d[0].toLowerCase()}/${ymd(x.dep)}/${ymd(ret)}/`;
+          const has = alerts.some((a) => a.h === home && a.c === x.d[0]);
+          $("#panel").innerHTML =
+            `<div class="ph"><div><div class="mut small">${esc(HOMES[home][0])} to</div><h2 id="sheetTitle">${esc(x.d[1])} · ${aud(x.price)}</h2><div class="mut">${fmtW(x.dep)} – ${fmtW(ret)} · return, per person</div></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
+ <div class="verdict" style="background:color-mix(in srgb,${v[1]} 13%,transparent)"><span class="big" style="color:${v[1]}">${v[0]}</span><b>${v[2]}</b><span class="mut">${v[3]}</span></div>
+ <div class="fig" id="fig"><svg role="img" aria-label="Price over the last 60 days"></svg></div><div class="mut small" style="display:flex;justify-content:space-between"><span>60 days ago</span><span>Today ${aud(x.price)}</span></div>
+ <div class="sec"><h3>Nearby dates</h3><div class="dates">${alts.map((a) => `<div class="dt${a.dd.getTime() === x.dep.getTime() ? " on" : ""}${a.p === minAlt ? " cheap" : ""}"><span class="mut">${a.dd.toLocaleDateString("en-AU", { weekday: "short" })} ${a.dd.getDate()}</span><b>${aud(a.p)}</b></div>`).join("")}</div></div>
+ <div class="sec"><h3>Ways to pay less</h3><ul class="tips">${tips.map((t) => `<li><b>${esc(t[0])}</b><span class="mut">${esc(t[1])}</span></li>`).join("")}</ul></div>
+ <div class="acts"><button class="btn${has ? "" : " pri"}" type="button" id="alertBtn">${has ? "✓ Alert is on" : "Alert me if it drops"}</button><a class="btn" href="${gUrl}" target="_blank" rel="noopener">Check live price ↗</a></div>
+ <p class="mut small" style="margin:12px 0 0">Also compare on <a href="${sUrl}" target="_blank" rel="noopener" style="color:var(--sky)">Skyscanner</a>. Demo prices are samples.</p>`;
+          $("#sheet").classList.add("on");
+          document.body.style.overflow = "hidden";
+          $("#panel .x").focus();
+          requestAnimationFrame(() => draw(h));
+        }
+        function close() {
+          $("#sheet").classList.remove("on");
+          document.body.style.overflow = "";
+          if (lastFocus) lastFocus.focus();
+        }
+        function draw(h) {
+          const fig = $("#fig");
+          if (!fig) return;
+          const s = fig.querySelector("svg");
+          const W = s.clientWidth,
+            H = s.clientHeight;
+          if (!W) return;
+          const lo = Math.min(...h) * 0.95,
+            hi = Math.max(...h) * 1.03;
+          const x = (i) => 6 + ((W - 12) * i) / (h.length - 1),
+            y = (v) => 8 + (H - 16) * (1 - (v - lo) / (hi - lo));
+          const p = h
+            .map(
+              (v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`,
+            )
+            .join("");
+          s.innerHTML = `<path d="${p} L${x(h.length - 1)},${H} L${x(0)},${H}Z" style="fill:var(--sky);opacity:.1"/><path d="${p}" style="fill:none;stroke:var(--sky);stroke-width:2.5;stroke-linejoin:round"/><circle cx="${x(h.length - 1)}" cy="${y(h[h.length - 1])}" r="6" style="fill:var(--sun);stroke:var(--ink);stroke-width:1.5"/>`;
+        }
+        const ro = new ResizeObserver(() => {
+          if (cur && $("#sheet").classList.contains("on")) draw(hist(cur));
+        });
+        ro.observe($("#sheet"));
+
+        /* Alerts */
+        function alertsView() {
+          lastFocus = document.activeElement;
+          cur = null;
+          $("#panel").innerHTML =
+            `<div class="ph"><div><h2 id="sheetTitle">My alerts</h2><div class="mut">We'll tell you when these fares drop by 20% or more.</div></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
+ <div class="alist">${alerts.length ? alerts.map((a, i) => `<div class="arow"><span><b>${esc(HOMES[a.h] ? HOMES[a.h][0] : a.h)} → ${esc(a.n)}</b><br><span class="mut small">Saved at ${aud(a.p)}</span></span><button class="btn" type="button" data-del="${i}">Remove</button></div>`).join("") : '<p class="mut">No alerts yet. Open any deal and tap "Alert me if it drops".</p>'}</div>
+ <p class="mut small" style="margin-top:16px">Demo alerts are saved in this browser. In the full version they arrive by email, app notification or Telegram.</p>`;
+          $("#sheet").classList.add("on");
+          document.body.style.overflow = "hidden";
+          $("#panel .x").focus();
+        }
+
+        /* Events */
+        $("#home").addEventListener("change", (e) => {
+          home = e.target.value;
+          store.set("home", home);
+          render();
+        });
+        $("#fBudget").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-v]");
+          if (!b) return;
+          budget = +b.dataset.v;
+          store.set("budget", budget);
+          render();
+        });
+        $("#fRegion").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-v]");
+          if (!b) return;
+          region = b.dataset.v;
+          store.set("region", region);
+          render();
+        });
+        $("#grid").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-i]");
+          if (b) open(+b.dataset.i);
+        });
+        $("#best").addEventListener("click", () => open(+$("#best").dataset.i));
+        $("#openAlerts").addEventListener("click", alertsView);
+        $("#sheet").addEventListener("click", (e) => {
+          if (e.target.id === "sheet" || e.target.closest("[data-close]"))
+            close();
+          const d = e.target.closest("[data-del]");
+          if (d) {
+            alerts.splice(+d.dataset.del, 1);
+            store.set("alerts", alerts);
+            render();
+            alertsView();
+          }
+          if (e.target.closest("#alertBtn") && cur) {
+            const i = alerts.findIndex((a) => a.h === home && a.c === cur.d[0]);
+            if (i >= 0) {
+              alerts.splice(i, 1);
+              toast("Alert removed");
+            } else {
+              alerts.unshift({
+                h: home,
+                c: cur.d[0],
+                n: cur.d[1],
+                p: Math.round(cur.price),
+              });
+              toast(`We'll watch ${cur.d[1]} for you`);
+            }
+            store.set("alerts", alerts);
+            render();
+            open(deals.findIndex((x) => x.d[0] === cur.d[0]));
+          }
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && $("#sheet").classList.contains("on"))
+            close();
+        });
+        render();
+      }
+    </script>
+  </body>
+</html>
